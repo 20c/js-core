@@ -272,56 +272,41 @@ QUnit.test("twentyc.data.load/has/get", function(assert) {
 
   twentyc.data.loaders.assign("test", "Test")
 
-  var done = assert.async()
-  var done2 = assert.async()
+  var done = assert.async();
+  var calls = [];
+  var loads = 0;
 
-  var n = 0;
-  var j = 0;
+  function countLoad() {
+    loads++;
+  }
 
-  $(twentyc.data).on("load", function(ev, payload) {
-    j++;
-  });
-
+  $(twentyc.data).on("load-test", countLoad);
   assert.equal(twentyc.data.has("does-not-exist"), false);
 
-  twentyc.data.load(
-    "test", 
-    {
-      callback : function(payload) {
-        assert.equal(payload.data.a, 123);
-        assert.equal(twentyc.data.has("test"), true);
-        n++;
-        done();
-
-      }
+  twentyc.data.load("test", {
+    callback : function(payload) {
+      assert.equal(payload.data.a, 123);
+      assert.equal(twentyc.data.has("test"), true);
+      calls.push("first");
     }
-  );
+  });
 
-  twentyc.data.load(
-    "test", 
-    {
-      callback : function(payload) {
-        assert.equal(payload.data.a, 123);
-        n++;
-        done2();
+  twentyc.data.load("test", {
+    callback : function(payload) {
+      assert.equal(payload.data.a, 123);
+      calls.push("second");
 
-        /*
-        TODO : Fix failing
-        var done3 = assert.async();
-
-        twentyc.data.load(
-          "test", 
-          {
-            reload : true,
-            callback : function() {
-              assert.equal(n, 2);
-              assert.equal(j, 2);
-              //done3();
-            }
-          }
-        );
-        */
-      }
+      // Start a new request while the first load event is still being handled.
+      twentyc.data.load("test", {
+        reload : true,
+        callback : function(reloaded) {
+          $(twentyc.data).off("load-test", countLoad);
+          assert.equal(reloaded.data.a, 123);
+          assert.deepEqual(calls, ["first", "second"]);
+          assert.equal(loads, 2);
+          done();
+        }
+      });
     }
-  );
+  });
 });

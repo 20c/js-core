@@ -445,9 +445,10 @@ twentyc.data = {
       return;
     }
 
-    // attach callback to load event
+    // A callback may start a reload during dispatch. Remove only this
+    // callback before it runs so the new request keeps its listener.
     if(callback) {
-      $(this).on("load-"+id, function(ev, payload) { callback(payload) });
+      $(this).one("load-"+id, function(ev, payload) { callback(payload) });
     }
 
     // check if data is currently being loaded
@@ -468,7 +469,6 @@ twentyc.data = {
           twentyc.data.set(id, data);
           twentyc.data._loading[id] = false;
           $(twentyc.data).trigger("load-"+id, { id:id, data:data });
-          $(twentyc.data).off("load-"+id);
           twentyc.data.loading_done();
         }
       }
